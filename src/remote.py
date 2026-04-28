@@ -50,7 +50,8 @@ def run(
     logger.info("TCP server started on %s:%s", tcp_host, tcp_port)
 
     # Register SIGTERM handler (for process managers, Docker, etc.)
-    def _shutdown(signum: int, frame: object) -> None:  # noqa: ARG001
+    def _shutdown(signum: int, frame: object) -> None:
+        # signum and frame are required by the signal handler interface but unused here
         logger.info("Received signal %s, shutting down…", signum)
         _stop(tcp_srv)
 

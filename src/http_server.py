@@ -24,6 +24,7 @@ from flask import Flask, jsonify, request, Response
 from . import smi
 
 app = Flask(__name__)
+_log = __import__("logging").getLogger(__name__)
 app.config["JSON_SORT_KEYS"] = False
 
 # ---------------------------------------------------------------------------
@@ -38,7 +39,14 @@ def _ok(data: Any = None) -> Response:
 
 
 def _err(message: str, status: int = 400) -> tuple[Response, int]:
-    return jsonify({"ok": False, "error": message}), status
+    # Return only the plain message string – never a traceback – to the client.
+    return jsonify({"ok": False, "error": str(message)}), status
+
+
+def _smi_error(exc: Exception, status: int = 503) -> tuple[Response, int]:
+    """Log the full exception server-side; return only the message to the client."""
+    _log.error("nvidia-smi error: %s", exc, exc_info=True)
+    return _err(str(exc), status)
 
 
 # ---------------------------------------------------------------------------
@@ -55,7 +63,7 @@ def api_gpus() -> Response:
     try:
         return _ok(smi.list_gpus())
     except Exception as exc:
-        return _err(str(exc), 503)
+        return _smi_error(exc)
 
 
 @app.route("/api/gpus/stats")
@@ -63,7 +71,7 @@ def api_gpus_stats() -> Response:
     try:
         return _ok(smi.get_stats())
     except Exception as exc:
-        return _err(str(exc), 503)
+        return _smi_error(exc)
 
 
 @app.route("/api/gpus/memory")
@@ -71,7 +79,7 @@ def api_gpus_memory() -> Response:
     try:
         return _ok(smi.get_memory())
     except Exception as exc:
-        return _err(str(exc), 503)
+        return _smi_error(exc)
 
 
 @app.route("/api/gpus/<int:index>/power-limit", methods=["POST"])
@@ -88,7 +96,7 @@ def api_set_power_limit(index: int) -> Response:
         out = smi.set_power_limit(index, watts)
         return _ok({"message": out})
     except Exception as exc:
-        return _err(str(exc), 503)
+        return _smi_error(exc)
 
 
 @app.route("/api/gpus/<int:index>/lock-gpu-clocks", methods=["POST"])
@@ -106,7 +114,7 @@ def api_lock_gpu_clocks(index: int) -> Response:
         out = smi.lock_gpu_clocks(index, min_mhz, max_mhz)
         return _ok({"message": out})
     except Exception as exc:
-        return _err(str(exc), 503)
+        return _smi_error(exc)
 
 
 @app.route("/api/gpus/<int:index>/lock-mem-clocks", methods=["POST"])
@@ -124,7 +132,7 @@ def api_lock_mem_clocks(index: int) -> Response:
         out = smi.lock_mem_clocks(index, min_mhz, max_mhz)
         return _ok({"message": out})
     except Exception as exc:
-        return _err(str(exc), 503)
+        return _smi_error(exc)
 
 
 @app.route("/api/gpus/<int:index>/reset-clocks", methods=["POST"])
@@ -133,7 +141,7 @@ def api_reset_clocks(index: int) -> Response:
         out = smi.reset_clocks(index)
         return _ok({"message": out})
     except Exception as exc:
-        return _err(str(exc), 503)
+        return _smi_error(exc)
 
 
 # ---------------------------------------------------------------------------

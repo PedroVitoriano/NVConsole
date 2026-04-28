@@ -170,7 +170,7 @@ class _Handler(socketserver.StreamRequestHandler):
     def handle(self) -> None:
         addr = self.client_address
         logger.info("TCP client connected: %s:%s", *addr)
-        self.wfile.write(_ok({"message": "NVConsole TCP Server ready. Send HELP for usage."}).strip() + b"\n")
+        self.wfile.write(_ok({"message": "NVConsole TCP Server ready. Send HELP for usage."}))
         self.wfile.flush()
         try:
             for raw in self.rfile:
@@ -178,7 +178,7 @@ class _Handler(socketserver.StreamRequestHandler):
                 if not line:
                     continue
                 if line.strip().upper() in ("QUIT", "EXIT", "BYE"):
-                    self.wfile.write(_ok({"message": "Goodbye"}).strip() + b"\n")
+                    self.wfile.write(_ok({"message": "Goodbye"}))
                     self.wfile.flush()
                     break
                 response = _handle_command(line)

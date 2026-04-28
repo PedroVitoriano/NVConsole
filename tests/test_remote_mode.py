@@ -19,6 +19,23 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
 # ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _wait_for_port(host: str, port: int, timeout: float = 5.0) -> None:
+    """Block until the given TCP port accepts connections, or raise TimeoutError."""
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            with socket.create_connection((host, port), timeout=0.2):
+                return
+        except OSError:
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"Port {port} not ready after {timeout}s")
+            time.sleep(0.05)
+
+
+# ---------------------------------------------------------------------------
 # Fake nvidia-smi CSV output
 # ---------------------------------------------------------------------------
 _FAKE_SMI_STATS = (
@@ -125,7 +142,7 @@ class TestHttpServer(unittest.TestCase):
 
         from src import http_server
         http_server.start(host="127.0.0.1", port=15454)
-        time.sleep(0.5)  # Give Flask a moment to start
+        _wait_for_port("127.0.0.1", 15454)
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -263,7 +280,7 @@ class TestTcpServerNetwork(unittest.TestCase):
         cls._patcher_list.start()
         from src.tcp_server import start
         cls._server, cls._thread = start(host="127.0.0.1", port=15455)
-        time.sleep(0.1)
+        _wait_for_port("127.0.0.1", 15455)
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -274,7 +291,7 @@ class TestTcpServerNetwork(unittest.TestCase):
         with socket.create_connection(("127.0.0.1", 15455), timeout=5) as s:
             f = s.makefile("rb")
             # Read the welcome message
-            welcome = f.readline()
+            f.readline()
             # Send command
             s.sendall((command + "\n").encode())
             resp_line = f.readline()

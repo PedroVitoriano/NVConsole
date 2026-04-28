@@ -1,0 +1,2 @@
+# Development / testing dependencies (not required at runtime)
+pytest>=8.0.0
